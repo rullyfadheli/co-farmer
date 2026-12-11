@@ -1,0 +1,262 @@
+@model CoFarmer.Models.Auth.AuthPageViewModel
+@{
+    Layout = null;
+    bool isRegister = string.Equals(Model?.ActiveTab, "register", StringComparison.OrdinalIgnoreCase);
+
+    string tabMasukClass = isRegister
+        ? "min-h-[48px] px-4 py-2.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer"
+        : "min-h-[48px] px-4 py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer";
+
+    string tabDaftarClass = isRegister
+        ? "min-h-[48px] px-4 py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer"
+        : "min-h-[48px] px-4 py-2.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer";
+
+    string panelMasukClass = isRegister ? "hidden flex-col gap-5" : "flex flex-col gap-5";
+    string panelDaftarClass = isRegister ? "flex flex-col gap-5" : "hidden flex-col gap-5";
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk &amp; Daftar Akun — CoFarmer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'surface': '#F8FAFC',
+                        'surface-card': '#FFFFFF',
+                        'surface-muted': '#F1F5F9',
+                        'on-surface': '#0F172A',
+                        'on-surface-variant': '#475569',
+                        'outline': '#E2E8F0',
+                        'outline-strong': '#CBD5E1',
+                        'primary': '#047857',
+                        'on-primary': '#FFFFFF',
+                        'trust-green': '#059669',
+                        'surface-emerald': '#ECFDF5',
+                        'on-surface-emerald': '#047857',
+                        'surface-red': '#FEF2F2',
+                        'on-surface-red': '#D92626',
+                        'danger': '#DC2626',
+                    },
+                    borderRadius: {
+                        'sm': '8px',
+                        'DEFAULT': '12px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        'full': '9999px',
+                    },
+                    fontFamily: {
+                        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'body': ['"Inter"', 'sans-serif'],
+                        'label': ['"Inter"', 'sans-serif'],
+                    },
+                    fontSize: {
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+                        'label-lg': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+                        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '120ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col items-center justify-center bg-surface px-4 py-10">
+
+        <main class="w-full max-w-[460px] bg-surface-card border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-6">
+
+            <!-- Brand Header -->
+            <header class="flex flex-col items-center text-center gap-3">
+                <div class="w-14 h-14 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-9m0 0C12 7.5 16.5 4 21 4c0 4.5-3.5 8-9 8zm0 0C12 8.5 8 5 3 5c0 4.5 3.5 7 9 7z" />
+                    </svg>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <h1 class="font-headline text-headline-lg text-on-surface">CoFarmer</h1>
+                    <p class="font-body text-body-md text-on-surface-variant">
+                        Asisten kebun pintar yang rapi dan mudah dipakai.
+                    </p>
+                </div>
+            </header>
+
+            <!-- Two-Tab Switcher -->
+            <div role="tablist" aria-label="Pilihan Masuk atau Daftar" class="grid grid-cols-2 gap-2 p-1.5 rounded-md bg-surface border border-outline">
+                <button id="tab-masuk" role="tab" aria-selected="@(!isRegister ? "true" : "false")" type="button" class="@tabMasukClass">
+                    Masuk
+                </button>
+                <button id="tab-daftar" role="tab" aria-selected="@(isRegister ? "true" : "false")" type="button" class="@tabDaftarClass">
+                    Daftar Akun Baru
+                </button>
+            </div>
+
+            <!-- Tab 1 Panel: Masuk -->
+            <form id="panel-masuk" asp-controller="Auth" asp-action="Login" method="post" class="@panelMasukClass">
+                <input type="hidden" name="returnUrl" value="@Model?.ReturnUrl" />
+
+                @if (!isRegister && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="rounded-md bg-surface-red border border-danger/25 p-4 text-on-surface-red font-body text-label-md">
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <label class="flex flex-col gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Email</span>
+                    <input asp-for="Login.Email" type="email" required placeholder="petani@gmail.com" inputmode="email" autocomplete="email"
+                           class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <span asp-validation-for="Login.Email" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <label class="flex flex-col gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Kata Sandi</span>
+                    <div class="relative flex items-center">
+                        <input asp-for="Login.Password" id="login-password" type="password" required placeholder="Masukkan kata sandi Anda" autocomplete="current-password"
+                               class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline pl-4 pr-12 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                        <button type="button" data-toggle-target="login-password" aria-label="Tampilkan kata sandi"
+                                class="toggle-pw-btn min-h-[48px] min-w-[48px] absolute right-0 inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer">
+                            <svg class="icon-eye-open w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <svg class="icon-eye-closed hidden w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Login.Password" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <button type="submit"
+                        class="min-h-[52px] w-full px-6 py-3.5 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors duration-state-change ease-state-change cursor-pointer">
+                    Masuk ke Aplikasi
+                </button>
+            </form>
+
+            <!-- Tab 2 Panel: Daftar Akun Baru -->
+            <form id="panel-daftar" asp-controller="Auth" asp-action="Register" method="post" class="@panelDaftarClass">
+
+                @if (isRegister && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="rounded-md bg-surface-red border border-danger/25 p-4 text-on-surface-red font-body text-label-md">
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <label class="flex flex-col gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Nama Lengkap</span>
+                    <input asp-for="Register.FullName" type="text" required placeholder="Contoh: Rully Fadheli" autocomplete="name"
+                           class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <span asp-validation-for="Register.FullName" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <label class="flex flex-col gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Email</span>
+                    <input asp-for="Register.Email" type="email" required placeholder="petani@gmail.com" inputmode="email" autocomplete="email"
+                           class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <span asp-validation-for="Register.Email" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <label class="flex flex-col gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Kata Sandi</span>
+                    <div class="relative flex items-center">
+                        <input asp-for="Register.Password" id="register-password" type="password" required placeholder="Buat kata sandi minimal 8 huruf" autocomplete="new-password"
+                               class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline pl-4 pr-12 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                        <button type="button" data-toggle-target="register-password" aria-label="Tampilkan kata sandi"
+                                class="toggle-pw-btn min-h-[48px] min-w-[48px] absolute right-0 inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer">
+                            <svg class="icon-eye-open w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <svg class="icon-eye-closed hidden w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Register.Password" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <!-- Security Field: Kode API Key Pendaftaran -->
+                <label class="flex flex-col gap-2 bg-surface-emerald border border-primary/25 rounded-md p-4">
+                    <span class="font-label text-label-lg text-on-surface-emerald flex items-center gap-2">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        <span>Kode API Key Pendaftaran</span>
+                    </span>
+                    <input asp-for="Register.RegistrationApiKey" type="text" required placeholder="COFARMER-INVITE-2026" autocomplete="off" spellcheck="false" aria-describedby="apikey-hint"
+                           class="min-h-[48px] w-full rounded-md bg-surface-card border border-primary/30 px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <span id="apikey-hint" class="font-body text-body-md text-on-surface-emerald">
+                        Masukkan API Key undangan yang diberikan admin untuk mendaftar.
+                    </span>
+                    <span asp-validation-for="Register.RegistrationApiKey" class="text-label-md text-on-surface-red"></span>
+                </label>
+
+                <button type="submit"
+                        class="min-h-[52px] w-full px-6 py-3.5 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors duration-state-change ease-state-change cursor-pointer">
+                    Daftar Sekarang
+                </button>
+            </form>
+
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const tabMasuk = document.getElementById('tab-masuk');
+            const tabDaftar = document.getElementById('tab-daftar');
+            const panelMasuk = document.getElementById('panel-masuk');
+            const panelDaftar = document.getElementById('panel-daftar');
+
+            function activateTab(activeTab, inactiveTab, showPanel, hidePanel) {
+                activeTab.setAttribute('aria-selected', 'true');
+                activeTab.classList.add('bg-primary', 'text-on-primary');
+                activeTab.classList.remove('text-on-surface-variant');
+                inactiveTab.setAttribute('aria-selected', 'false');
+                inactiveTab.classList.remove('bg-primary', 'text-on-primary');
+                inactiveTab.classList.add('text-on-surface-variant');
+                showPanel.classList.remove('hidden');
+                showPanel.classList.add('flex');
+                hidePanel.classList.add('hidden');
+                hidePanel.classList.remove('flex');
+            }
+
+            if (tabMasuk && tabDaftar) {
+                tabMasuk.addEventListener('click', function () {
+                    activateTab(tabMasuk, tabDaftar, panelMasuk, panelDaftar);
+                });
+                tabDaftar.addEventListener('click', function () {
+                    activateTab(tabDaftar, tabMasuk, panelDaftar, panelMasuk);
+                });
+            }
+
+            document.querySelectorAll('.toggle-pw-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const input = document.getElementById(btn.getAttribute('data-toggle-target'));
+                    if (!input) return;
+                    const isPw = input.type === 'password';
+                    input.type = isPw ? 'text' : 'password';
+                    btn.querySelector('.icon-eye-open')?.classList.toggle('hidden', isPw);
+                    btn.querySelector('.icon-eye-closed')?.classList.toggle('hidden', !isPw);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

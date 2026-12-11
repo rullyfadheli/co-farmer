@@ -1,0 +1,425 @@
+@model CoFarmer.Models.Dashboard.DashboardViewModel
+@using System.Globalization
+@using System.Text.Json
+@using CoFarmer.Entities
+@{
+    ViewData["Title"] = "Beranda & Kalender";
+    var cultureId = new CultureInfo("id-ID");
+
+    var prevMonthDate = new DateOnly(Model.CurrentYear, Model.CurrentMonth, 1).AddMonths(-1);
+    var nextMonthDate = new DateOnly(Model.CurrentYear, Model.CurrentMonth, 1).AddMonths(1);
+
+    var calendarMap = Model.CalendarDays.ToDictionary(
+        d => d.DayNumber.ToString(),
+        d => d.Schedules.Select(s => new
+        {
+            title = s.Title,
+            category = s.CategoryLabel,
+            badgeClass = s.BadgeBgClass,
+            time = s.ScheduledDateLocal.ToString("HH:mm"),
+            done = s.IsCompleted
+        })
+    );
+    var calendarJson = JsonSerializer.Serialize(calendarMap);
+}
+
+<!-- 1. Hero Status Card -->
+<section aria-labelledby="hero-project-title">
+    <article class="bg-surface-card border border-outline rounded-lg p-5 md:p-8 flex flex-col gap-4 md:gap-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-on-surface-variant">Project Tanaman Aktif (Terisolasi)</span>
+                <h1 id="hero-project-title" class="font-headline text-headline-md md:text-headline-lg text-on-surface">
+                    @Model.ProjectName
+                </h1>
+                <p class="font-body text-body-md text-on-surface-variant">
+                    Tanam: @Model.PlantedDate.ToString("dd MMM yyyy", cultureId) • Est. Panen: @Model.EstimatedFirstHarvest.ToString("dd MMM yyyy", cultureId)
+                </p>
+            </div>
+
+            @if (Model.IsGoogleCalendarConnected)
+            {
+                <span role="status" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-emerald text-on-surface-emerald font-label text-label-md">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Sync Google Calendar: Aktif</span>
+                </span>
+            }
+            else
+            {
+                <a asp-controller="Settings" asp-action="Index"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-amber text-on-surface-amber font-label text-label-md hover:opacity-90">
+                    <span>Google Calendar Belum Terhubung →</span>
+                </a>
+            }
+        </div>
+
+        <div class="pt-3 md:pt-4 border-t border-outline flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-on-surface-variant">Umur &amp; Fase Tanaman Saat Ini</span>
+                <p class="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums">
+                    @Model.DaysAfterPlanting HST — @Model.GrowthStage
+                </p>
+            </div>
+
+            <a asp-controller="Scan" asp-action="Index"
+               class="min-h-[52px] md:min-h-[48px] w-full sm:w-auto px-5 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors duration-state-change ease-state-change">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Scan Kondisi Tanaman</span>
+            </a>
+        </div>
+    </article>
+</section>
+
+<!-- 2. Jadwal Hari Ini -->
+<section aria-labelledby="jadwal-hari-ini-heading" class="flex flex-col gap-3 md:gap-4">
+    <div>
+        <h2 id="jadwal-hari-ini-heading" class="font-headline text-headline-md md:text-headline-lg text-on-surface">
+            Jadwal Hari Ini
+        </h2>
+        <p class="font-body text-body-md text-on-surface-variant">
+            @Model.TodaySchedules.Count tugas perawatan untuk @Model.ProjectName
+        </p>
+    </div>
+
+    @if (Model.TodaySchedules.Count == 0)
+    {
+        <div class="bg-surface-card border border-outline rounded-lg p-6 text-center">
+            <p class="font-body text-body-md text-on-surface-variant">
+                Tidak ada jadwal wajib hari ini. Pantau kalender di bawah untuk jadwal perawatan berikutnya.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 items-stretch">
+            @foreach (var task in Model.TodaySchedules)
+            {
+                <article class="bg-surface-card border border-outline rounded-lg p-5 md:p-6 flex flex-col justify-between gap-4 h-full">
+                    <div class="flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md @task.BadgeBgClass">
+                                <span class="w-2 h-2 rounded-full @task.DotColorClass"></span>
+                                <span>@task.CategoryLabel</span>
+                            </span>
+                            <span class="font-label text-label-md text-on-surface-variant tabular-nums">
+                                @task.ScheduledDateLocal.ToString("HH:mm") WIB
+                            </span>
+                        </div>
+
+                        <h3 class="font-headline text-title-md md:text-headline-md text-on-surface @(task.IsCompleted ? "line-through opacity-60" : "")">
+                            @task.Title
+                        </h3>
+
+                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                        {
+                            <p class="font-body text-body-md text-on-surface-variant">
+                                @task.Description
+                            </p>
+                        }
+                    </div>
+
+                    <form asp-controller="Dashboard" asp-action="ToggleComplete" method="post" class="pt-1">
+                        <input type="hidden" name="scheduleId" value="@task.Id" />
+                        <input type="hidden" name="year" value="@Model.CurrentYear" />
+                        <input type="hidden" name="month" value="@Model.CurrentMonth" />
+
+                        @if (task.IsCompleted)
+                        {
+                            <button type="submit"
+                                    class="min-h-[52px] w-full px-5 py-3 rounded-md bg-surface-emerald text-on-surface-emerald border border-primary font-headline text-title-md inline-flex items-center justify-center gap-2 cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Tugas Selesai</span>
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit"
+                                    class="min-h-[52px] w-full px-5 py-3 rounded-md bg-primary text-on-primary font-headline text-title-md inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Tandai Selesai</span>
+                            </button>
+                        }
+                    </form>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- 3. Kalender Panen & Perawatan -->
+<section aria-labelledby="kalender-heading">
+    <article class="bg-surface-card border border-outline rounded-lg p-4 md:p-8 flex flex-col gap-5">
+
+        <!-- Header & Month Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+                <h2 id="kalender-heading" class="font-headline text-headline-md md:text-headline-lg text-on-surface">
+                    Kalender Panen &amp; Perawatan
+                </h2>
+                <div class="flex items-center gap-2 mt-1">
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-year="@prevMonthDate.Year" asp-route-month="@prevMonthDate.Month"
+                       aria-label="Bulan sebelumnya"
+                       class="min-h-[40px] min-w-[40px] rounded-md border border-outline hover:bg-surface-muted inline-flex items-center justify-center text-on-surface">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </a>
+                    <span class="font-label text-label-lg text-on-surface capitalize px-2">
+                        @Model.MonthYearLabel
+                    </span>
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-year="@nextMonthDate.Year" asp-route-month="@nextMonthDate.Month"
+                       aria-label="Bulan berikutnya"
+                       class="min-h-[40px] min-w-[40px] rounded-md border border-outline hover:bg-surface-muted inline-flex items-center justify-center text-on-surface">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <button id="open-manual-schedule-btn" type="button"
+                    class="min-h-[52px] md:min-h-[48px] w-full sm:w-auto px-5 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Tambah Jadwal Manual</span>
+            </button>
+        </div>
+
+        <!-- Inline Drawer: Form Tambah Jadwal Manual -->
+        <div id="manual-schedule-panel" class="hidden bg-surface border border-outline rounded-md p-4 md:p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline text-title-md md:text-headline-md text-on-surface">Tambah Jadwal Perawatan Manual</h3>
+                <button id="close-manual-schedule-btn" type="button" aria-label="Tutup form"
+                        class="min-h-[44px] min-w-[44px] rounded-md hover:bg-surface-muted inline-flex items-center justify-center text-on-surface-variant cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form asp-controller="Dashboard" asp-action="AddManualSchedule" method="post" class="flex flex-col gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4">
+                    <label class="flex flex-col gap-1.5 md:col-span-2">
+                        <span class="font-label text-label-lg text-on-surface">Nama Kegiatan</span>
+                        <input asp-for="NewSchedule.Title" type="text" required placeholder="Contoh: Pemupukan KNO3 + Boron"
+                               class="min-h-[48px] rounded-md bg-surface-card border border-outline px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    </label>
+
+                    <label class="flex flex-col gap-1.5">
+                        <span class="font-label text-label-lg text-on-surface">Kategori</span>
+                        <select asp-for="NewSchedule.Category"
+                                class="min-h-[48px] rounded-md bg-surface-card border border-outline px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                            <option value="@ScheduleCategory.Fertilizing">Pemupukan</option>
+                            <option value="@ScheduleCategory.Spraying">Penyemprotan</option>
+                            <option value="@ScheduleCategory.Harvest">Panen</option>
+                            <option value="@ScheduleCategory.Maintenance">Maintenance</option>
+                        </select>
+                    </label>
+
+                    <label class="flex flex-col gap-1.5">
+                        <span class="font-label text-label-lg text-on-surface">Tanggal</span>
+                        <input asp-for="NewSchedule.ScheduledDate" type="date" required value="@Model.NewSchedule.ScheduledDate.ToString("yyyy-MM-dd")"
+                               class="min-h-[48px] rounded-md bg-surface-card border border-outline px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4">
+                    <label class="flex flex-col gap-1.5">
+                        <span class="font-label text-label-lg text-on-surface">Jam (WIB)</span>
+                        <input asp-for="NewSchedule.ScheduledTime" type="time" value="07:00"
+                               class="min-h-[48px] rounded-md bg-surface-card border border-outline px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    </label>
+
+                    <label class="flex flex-col gap-1.5 md:col-span-3">
+                        <span class="font-label text-label-lg text-on-surface">Catatan / Dosis (Opsional)</span>
+                        <input asp-for="NewSchedule.Description" type="text" placeholder="Contoh: Tugal di sisi atas lereng 30 cm dari batang"
+                               class="min-h-[48px] rounded-md bg-surface-card border border-outline px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    </label>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit"
+                            class="min-h-[52px] md:min-h-[48px] w-full sm:w-auto px-6 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green cursor-pointer">
+                        <span>Simpan ke Kalender</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-2.5 md:gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-emerald text-on-surface-emerald font-label text-label-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                <span>Panen</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-red text-on-surface-red font-label text-label-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-danger"></span>
+                <span>Penyemprotan</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-blue text-on-surface-blue font-label text-label-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-on-surface-blue"></span>
+                <span>Pemupukan</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-amber text-on-surface-amber font-label text-label-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-on-surface-amber"></span>
+                <span>Maintenance</span>
+            </span>
+        </div>
+
+        <!-- Responsive 7-Column Calendar Grid (Fits 390px mobile without horizontal scroll + rich pills on desktop) -->
+        <div>
+            <div class="grid grid-cols-7 gap-1 md:gap-2 text-center mb-1.5">
+                <span class="font-label text-label-md text-on-surface-variant">Min</span>
+                <span class="font-label text-label-md text-on-surface-variant">Sen</span>
+                <span class="font-label text-label-md text-on-surface-variant">Sel</span>
+                <span class="font-label text-label-md text-on-surface-variant">Rab</span>
+                <span class="font-label text-label-md text-on-surface-variant">Kam</span>
+                <span class="font-label text-label-md text-on-surface-variant">Jum</span>
+                <span class="font-label text-label-md text-on-surface-variant">Sab</span>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 md:gap-2">
+                @for (int i = 0; i < Model.LeadingEmptyCells; i++)
+                {
+                    <div class="min-h-[46px] md:min-h-[88px] rounded-sm md:rounded-md bg-surface"></div>
+                }
+
+                @foreach (var cell in Model.CalendarDays)
+                {
+                    string cellClass = cell.IsToday
+                        ? "cal-day-btn min-h-[46px] md:min-h-[88px] rounded-sm md:rounded-md border-2 border-primary bg-surface-emerald p-1.5 md:p-2.5 flex flex-col items-center md:items-stretch justify-center md:justify-between gap-1 text-left cursor-pointer"
+                        : "cal-day-btn min-h-[46px] md:min-h-[88px] rounded-sm md:rounded-md border border-outline bg-surface-card hover:bg-surface-muted p-1.5 md:p-2.5 flex flex-col items-center md:items-stretch justify-center md:justify-between gap-1 text-left cursor-pointer";
+
+                    <button type="button" data-day="@cell.DayNumber" data-date-label="@cell.Date.ToString("dd MMM yyyy", cultureId)" class="@cellClass">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="font-label text-label-md md:text-label-lg tabular-nums mx-auto md:mx-0 @(cell.IsToday ? "text-on-surface-emerald" : "text-on-surface")">
+                                @cell.DayNumber
+                            </span>
+                            @if (cell.IsToday)
+                            {
+                                <span class="hidden md:inline font-label text-label-md text-on-surface-emerald">Hari Ini</span>
+                            }
+                        </div>
+
+                        @if (cell.Schedules.Count > 0)
+                        {
+                            <!-- Mobile: Color Dots -->
+                            <span class="flex md:hidden items-center justify-center gap-0.5">
+                                @foreach (var item in cell.Schedules.Take(3))
+                                {
+                                    <span class="w-1.5 h-1.5 rounded-full @item.DotColorClass"></span>
+                                }
+                            </span>
+
+                            <!-- Desktop: Category Pills -->
+                            <div class="hidden md:flex flex-col gap-1 w-full">
+                                @foreach (var item in cell.Schedules.Take(2))
+                                {
+                                    <span class="px-2 py-0.5 rounded-full font-label text-label-md truncate @item.BadgeBgClass">
+                                        @item.CategoryLabel
+                                    </span>
+                                }
+                                @if (cell.Schedules.Count > 2)
+                                {
+                                    <span class="text-label-md text-on-surface-variant px-1">+@(cell.Schedules.Count - 2) lagi</span>
+                                }
+                            </div>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Selected Day Schedule Cards Directly Underneath -->
+        <div class="pt-4 border-t border-outline flex flex-col gap-2.5">
+            <span id="selected-day-title" class="font-label text-label-lg text-on-surface">
+                Detail Jadwal Tanggal Terpilih (Ketuk tanggal pada kalender)
+            </span>
+            <div id="selected-day-list" class="flex flex-col gap-2">
+                @if (Model.TodaySchedules.Count > 0)
+                {
+                    @foreach (var item in Model.TodaySchedules)
+                    {
+                        <div class="rounded-md @item.BadgeBgClass p-3.5 flex items-center justify-between gap-2">
+                            <span class="font-label text-label-md">@item.CategoryLabel: @item.Title</span>
+                            <span class="font-label text-label-md tabular-nums shrink-0">@item.ScheduledDateLocal.ToString("HH:mm")</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="font-body text-body-md text-on-surface-variant">
+                        Ketuk salah satu tanggal bertanda titik warna di kalender untuk melihat rincian kegiatannya.
+                    </p>
+                }
+            </div>
+        </div>
+
+    </article>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const openBtn = document.getElementById('open-manual-schedule-btn');
+            const closeBtn = document.getElementById('close-manual-schedule-btn');
+            const panel = document.getElementById('manual-schedule-panel');
+
+            if (openBtn && panel) {
+                openBtn.addEventListener('click', function () {
+                    panel.classList.toggle('hidden');
+                });
+            }
+            if (closeBtn && panel) {
+                closeBtn.addEventListener('click', function () {
+                    panel.classList.add('hidden');
+                });
+            }
+
+            const dayScheduleData = @Html.Raw(calendarJson);
+            const dayTitle = document.getElementById('selected-day-title');
+            const dayList = document.getElementById('selected-day-list');
+
+            document.querySelectorAll('.cal-day-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const dayNum = btn.getAttribute('data-day');
+                    const dateLabel = btn.getAttribute('data-date-label');
+
+                    document.querySelectorAll('.cal-day-btn').forEach(function (b) {
+                        b.classList.remove('ring-2', 'ring-primary');
+                    });
+                    btn.classList.add('ring-2', 'ring-primary');
+
+                    if (dayTitle) {
+                        dayTitle.textContent = 'Jadwal Tanggal ' + dateLabel;
+                    }
+
+                    if (dayList) {
+                        const items = dayScheduleData[dayNum] || [];
+                        if (items.length === 0) {
+                            dayList.innerHTML = '<p class="font-body text-body-md text-on-surface-variant">Tidak ada jadwal perawatan pada tanggal ini.</p>';
+                        } else {
+                            dayList.innerHTML = items.map(function (it) {
+                                const statusText = it.done ? ' (Selesai)' : '';
+                                return '<div class="rounded-md ' + it.badgeClass + ' p-3.5 flex items-center justify-between gap-2">' +
+                                    '<span class="font-label text-label-md">' + it.category + ': ' + it.title + statusText + '</span>' +
+                                    '<span class="font-label text-label-md tabular-nums shrink-0">' + it.time + '</span>' +
+                                    '</div>';
+                            }).join('');
+                        }
+                    }
+                });
+            });
+        })();
+    </script>
+}

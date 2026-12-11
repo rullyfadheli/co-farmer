@@ -1,0 +1,266 @@
+@model CoFarmer.Models.Project.CreateProjectDto
+@using CoFarmer.Entities
+@{
+    Layout = null;
+    ViewData["Title"] = "Buat Project Tanaman Baru — CoFarmer";
+    var selectedCrop = Model?.CropType ?? CropType.PepayaCalifornia;
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'surface': '#F8FAFC',
+                        'surface-card': '#FFFFFF',
+                        'surface-muted': '#F1F5F9',
+                        'on-surface': '#0F172A',
+                        'on-surface-variant': '#475569',
+                        'outline': '#E2E8F0',
+                        'outline-strong': '#CBD5E1',
+                        'primary': '#047857',
+                        'on-primary': '#FFFFFF',
+                        'trust-green': '#059669',
+                        'surface-emerald': '#ECFDF5',
+                        'on-surface-emerald': '#047857',
+                        'surface-red': '#FEF2F2',
+                        'on-surface-red': '#D92626',
+                        'danger': '#DC2626',
+                    },
+                    borderRadius: {
+                        'sm': '8px',
+                        'DEFAULT': '12px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        'full': '9999px',
+                    },
+                    fontFamily: {
+                        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'body': ['"Inter"', 'sans-serif'],
+                        'label': ['"Inter"', 'sans-serif'],
+                    },
+                    fontSize: {
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'title-md': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+                        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+                        'label-lg': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+                        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '120ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col bg-surface">
+
+        <!-- Contextual Top Bar -->
+        <header class="bg-surface-card border-b border-outline">
+            <div class="max-w-[760px] mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-4">
+                @if (Model?.HasExistingProjects == true)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index"
+                       class="min-h-[48px] px-4 py-2 rounded-md text-on-surface hover:bg-surface-muted font-label text-label-lg inline-flex items-center gap-2 transition-colors duration-state-change ease-state-change">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        <span>Kembali ke Beranda</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="font-label text-label-md text-on-surface-variant">Langkah 1 dari 1 • Setup Kebun</span>
+                }
+
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-md bg-primary text-on-primary inline-flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-9m0 0C12 7.5 16.5 4 21 4c0 4.5-3.5 8-9 8zm0 0C12 8.5 8 5 3 5c0 4.5 3.5 7 9 7z" />
+                        </svg>
+                    </span>
+                    <span class="font-headline text-title-md text-on-surface">CoFarmer</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Focused Single-Column Form -->
+        <main class="flex-1 max-w-[760px] w-full mx-auto px-4 md:px-6 py-8 md:py-10">
+            <div class="bg-surface-card border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-7">
+
+                <!-- Header -->
+                <header class="flex flex-col gap-2">
+                    <h1 class="font-headline text-headline-lg text-on-surface">
+                        Buat Project Tanaman Baru
+                    </h1>
+                    <p class="font-body text-body-md text-on-surface-variant">
+                        Setiap tanaman dikelola terpisah agar jadwal pupuk, semprot, dan panen lebih akurat.
+                    </p>
+                </header>
+
+                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="rounded-md bg-surface-red border border-danger/25 p-4 text-on-surface-red font-body text-label-md">
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <form asp-controller="Project" asp-action="Create" method="post" class="flex flex-col gap-6">
+                    <!-- Field 1: Nama Kebun / Project -->
+                    <label class="flex flex-col gap-2">
+                        <span class="font-label text-label-lg text-on-surface">Nama Kebun / Project</span>
+                        <input asp-for="ProjectName" type="text" required placeholder="Contoh: Kebun Lereng Atas - Pepaya"
+                               class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                        <span asp-validation-for="ProjectName" class="text-label-md text-on-surface-red"></span>
+                    </label>
+
+                    <!-- Field 2: Pilih Jenis Tanaman (3 Large Tappable Visual Cards) -->
+                    <fieldset class="flex flex-col gap-3">
+                        <legend class="font-label text-label-lg text-on-surface mb-1">Pilih Jenis Tanaman</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                            <!-- Crop 1: Pepaya California -->
+                            <label class="crop-radio-card rounded-lg p-5 flex flex-col items-start gap-3 cursor-pointer transition-colors duration-state-change ease-state-change @(selectedCrop == CropType.PepayaCalifornia ? "border-2 border-primary bg-surface-emerald" : "border border-outline bg-surface-card hover:bg-surface-muted")">
+                                <input type="radio" asp-for="CropType" value="@CropType.PepayaCalifornia" class="sr-only" />
+                                <div class="w-full flex items-center justify-between">
+                                    <span class="crop-icon-wrap w-12 h-12 rounded-full inline-flex items-center justify-center @(selectedCrop == CropType.PepayaCalifornia ? "bg-primary text-on-primary" : "bg-surface-muted text-on-surface-variant")">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-9m0 0C12 7.5 16.5 4 21 4c0 4.5-3.5 8-9 8zm0 0C12 8.5 8 5 3 5c0 4.5 3.5 7 9 7z" />
+                                        </svg>
+                                    </span>
+                                    <svg class="crop-check w-6 h-6 text-primary @(selectedCrop == CropType.PepayaCalifornia ? "" : "hidden")" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                </div>
+                                <span class="font-headline text-title-md text-on-surface">Pepaya California</span>
+                            </label>
+
+                            <!-- Crop 2: Kakao Merah -->
+                            <label class="crop-radio-card rounded-lg p-5 flex flex-col items-start gap-3 cursor-pointer transition-colors duration-state-change ease-state-change @(selectedCrop == CropType.KakaoMerah ? "border-2 border-primary bg-surface-emerald" : "border border-outline bg-surface-card hover:bg-surface-muted")">
+                                <input type="radio" asp-for="CropType" value="@CropType.KakaoMerah" class="sr-only" />
+                                <div class="w-full flex items-center justify-between">
+                                    <span class="crop-icon-wrap w-12 h-12 rounded-full inline-flex items-center justify-center @(selectedCrop == CropType.KakaoMerah ? "bg-primary text-on-primary" : "bg-surface-muted text-on-surface-variant")">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22v-7m0 0a5 5 0 01-5-5c0-2.761 2.239-6 5-6s5 3.239 5 6a5 5 0 01-5 5z" />
+                                        </svg>
+                                    </span>
+                                    <svg class="crop-check w-6 h-6 text-primary @(selectedCrop == CropType.KakaoMerah ? "" : "hidden")" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                </div>
+                                <span class="font-headline text-title-md text-on-surface">Kakao Merah</span>
+                            </label>
+
+                            <!-- Crop 3: Padi -->
+                            <label class="crop-radio-card rounded-lg p-5 flex flex-col items-start gap-3 cursor-pointer transition-colors duration-state-change ease-state-change @(selectedCrop == CropType.Padi ? "border-2 border-primary bg-surface-emerald" : "border border-outline bg-surface-card hover:bg-surface-muted")">
+                                <input type="radio" asp-for="CropType" value="@CropType.Padi" class="sr-only" />
+                                <div class="w-full flex items-center justify-between">
+                                    <span class="crop-icon-wrap w-12 h-12 rounded-full inline-flex items-center justify-center @(selectedCrop == CropType.Padi ? "bg-primary text-on-primary" : "bg-surface-muted text-on-surface-variant")">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0c-2-2-5-2-7 0m7 0c2-2 5-2 7 0m-7 5c-2-2-5-2-7 0m7 0c2-2 5-2 7 0" />
+                                        </svg>
+                                    </span>
+                                    <svg class="crop-check w-6 h-6 text-primary @(selectedCrop == CropType.Padi ? "" : "hidden")" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                </div>
+                                <span class="font-headline text-title-md text-on-surface">Padi</span>
+                            </label>
+
+                        </div>
+                        <span asp-validation-for="CropType" class="text-label-md text-on-surface-red"></span>
+                    </fieldset>
+
+                    <!-- Field 3: Tanggal Tanam Awal -->
+                    <label class="flex flex-col gap-2">
+                        <span class="font-label text-label-lg text-on-surface">Tanggal Tanam Awal</span>
+                        <input asp-for="PlantedDate" type="date" value="@Model?.PlantedDate.ToString("yyyy-MM-dd")" aria-describedby="tanggal-tanam-hint"
+                               class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                        <span id="tanggal-tanam-hint" class="font-body text-body-md text-on-surface-variant">
+                            Digunakan untuk menghitung umur HST secara otomatis
+                        </span>
+                        <span asp-validation-for="PlantedDate" class="text-label-md text-on-surface-red"></span>
+                    </label>
+
+                    <!-- Field 4: Optional Catatan Kondisi Lahan -->
+                    <label class="flex flex-col gap-2">
+                        <span class="font-label text-label-lg text-on-surface">Catatan Kondisi Lahan (Opsional)</span>
+                        <input asp-for="LandNotes" type="text" placeholder="Contoh: Tanah miring cepat menyerap air"
+                               class="min-h-[48px] w-full rounded-md bg-surface-card border border-outline px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                        <span asp-validation-for="LandNotes" class="text-label-md text-on-surface-red"></span>
+                    </label>
+
+                    <!-- Bottom Actions -->
+                    <div class="pt-4 border-t border-outline flex flex-col gap-3">
+                        <button type="submit"
+                                class="min-h-[52px] w-full px-6 py-3.5 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors duration-state-change ease-state-change cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Simpan &amp; Buka Project</span>
+                        </button>
+
+                        @if (Model?.HasExistingProjects == true)
+                        {
+                            <a asp-controller="Dashboard" asp-action="Index"
+                               class="min-h-[48px] w-full px-6 py-3 rounded-md text-on-surface-variant hover:bg-surface-muted font-label text-label-lg inline-flex items-center justify-center">
+                                Batal
+                            </a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const cards = document.querySelectorAll('.crop-radio-card');
+            cards.forEach(function (card) {
+                const input = card.querySelector('input[type="radio"]');
+                card.addEventListener('click', function () {
+                    cards.forEach(function (c) {
+                        c.classList.remove('border-2', 'border-primary', 'bg-surface-emerald');
+                        c.classList.add('border', 'border-outline', 'bg-surface-card');
+                        const iconWrap = c.querySelector('.crop-icon-wrap');
+                        if (iconWrap) {
+                            iconWrap.classList.remove('bg-primary', 'text-on-primary');
+                            iconWrap.classList.add('bg-surface-muted', 'text-on-surface-variant');
+                        }
+                        const chk = c.querySelector('.crop-check');
+                        if (chk) chk.classList.add('hidden');
+                    });
+
+                    card.classList.add('border-2', 'border-primary', 'bg-surface-emerald');
+                    card.classList.remove('border', 'border-outline', 'bg-surface-card');
+                    const activeIcon = card.querySelector('.crop-icon-wrap');
+                    if (activeIcon) {
+                        activeIcon.classList.add('bg-primary', 'text-on-primary');
+                        activeIcon.classList.remove('bg-surface-muted', 'text-on-surface-variant');
+                    }
+                    const chk = card.querySelector('.crop-check');
+                    if (chk) chk.classList.remove('hidden');
+                    if (input) input.checked = true;
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+﻿@using System.Security.Claims
+@using CoFarmer.Entities
+@using CoFarmer.Models.Project
+@inject CoFarmer.Interfaces.IProjectContextService ProjectContextService
+@{
+    var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var userName = User.FindFirstValue(ClaimTypes.Name) ?? "Petani";
+    var userInitial = !string.IsNullOrWhiteSpace(userName) ? userName.Trim()[0].ToString().ToUpperInvariant() : "P";
+
+    ProjectSwitcherViewModel switcher = new();
+    if (Guid.TryParse(userIdStr, out var parsedUserId))
+    {
+        switcher = await ProjectContextService.GetSwitcherViewModelAsync(parsedUserId, Context.Request);
+    }
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] — CoFarmer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'surface': '#F8FAFC',
+                        'surface-card': '#FFFFFF',
+                        'surface-muted': '#F1F5F9',
+                        'on-surface': '#0F172A',
+                        'on-surface-variant': '#475569',
+                        'outline': '#E2E8F0',
+                        'outline-strong': '#CBD5E1',
+                        'primary': '#047857',
+                        'on-primary': '#FFFFFF',
+                        'trust-green': '#059669',
+                        'surface-emerald': '#ECFDF5',
+                        'on-surface-emerald': '#047857',
+                        'surface-red': '#FEF2F2',
+                        'on-surface-red': '#D92626',
+                        'danger': '#DC2626',
+                        'surface-blue': '#EFF6FF',
+                        'on-surface-blue': '#1D4ED8',
+                        'surface-amber': '#FFFBEB',
+                        'on-surface-amber': '#B45309',
+                    },
+                    borderRadius: {
+                        'sm': '8px',
+                        'DEFAULT': '12px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        'full': '9999px',
+                    },
+                    fontFamily: {
+                        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+                        'body': ['"Inter"', 'sans-serif'],
+                        'label': ['"Inter"', 'sans-serif'],
+                        'mono': ['"Inter"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
+                        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+                        'title-md': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+                        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+                        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+                        'label-lg': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+                        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '120ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col bg-surface">
+
+        <!-- Sticky Top Header (Mobile & Desktop) -->
+        <header class="sticky top-0 z-30 bg-surface-card border-b border-outline">
+            <div class="max-w-[1200px] mx-auto px-4 md:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4">
+
+                <!-- Top Row: Brand Logo + Mobile Profile/Logout + Project Switcher -->
+                <div class="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-4 w-full md:w-auto">
+                    <div class="flex items-center justify-between">
+                        <a asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-2.5 rounded-md py-0.5">
+                            <span class="w-9 h-9 md:w-10 md:h-10 rounded-md bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-9m0 0C12 7.5 16.5 4 21 4c0 4.5-3.5 8-9 8zm0 0C12 8.5 8 5 3 5c0 4.5 3.5 7 9 7z" />
+                                </svg>
+                            </span>
+                            <span class="font-headline text-headline-md text-on-surface">CoFarmer</span>
+                        </a>
+
+                        <!-- Mobile Profile & Logout -->
+                        <div class="flex md:hidden items-center gap-2">
+                            <span class="w-9 h-9 rounded-full bg-surface-emerald text-on-surface-emerald border border-primary/20 font-label text-label-md inline-flex items-center justify-center">
+                                @userInitial
+                            </span>
+                            <form asp-controller="Auth" asp-action="Logout" method="post" class="inline">
+                                <button type="submit" aria-label="Keluar" class="min-h-[40px] px-3 py-1.5 rounded-md border border-outline text-on-surface-variant hover:bg-surface-muted font-label text-label-md">
+                                    Keluar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <span class="hidden md:inline-block h-6 w-px bg-outline" aria-hidden="true"></span>
+
+                    <!-- Supabase-Style Project Switcher Dropdown -->
+                    <div class="relative w-full md:w-auto" id="project-switcher-container">
+                        <button id="project-switcher-btn" type="button" aria-expanded="false" aria-haspopup="listbox"
+                                class="min-h-[48px] w-full md:min-w-[290px] px-3.5 py-2 rounded-full md:rounded-md bg-surface border border-outline hover:border-outline-strong flex items-center justify-between gap-2 text-left transition-colors duration-state-change ease-state-change cursor-pointer">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="w-7 h-7 rounded-full bg-surface-emerald text-on-surface-emerald inline-flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-9m0 0C12 7.5 16.5 4 21 4c0 4.5-3.5 8-9 8zm0 0C12 8.5 8 5 3 5c0 4.5 3.5 7 9 7z" />
+                                    </svg>
+                                </span>
+                                <span class="font-label text-label-lg text-on-surface truncate">
+                                    @(switcher.ActiveProject?.ProjectName ?? "Pilih Project Tanaman")
+                                </span>
+                            </span>
+                            <svg class="w-5 h-5 text-on-surface-variant shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div id="project-switcher-menu" role="listbox" aria-label="Pilih Project Tanaman"
+                             class="hidden absolute left-0 right-0 md:right-auto md:w-80 mt-2 bg-surface-card border border-outline rounded-lg shadow-sm p-2 z-40 flex flex-col gap-1">
+                            <p class="px-3 py-1.5 font-label text-label-md text-on-surface-variant">Pilih Lahan &amp; Tanaman</p>
+
+                            @foreach (var item in switcher.AllProjects)
+                            {
+                                bool isCurrent = switcher.ActiveProject?.Id == item.Id;
+                                <form asp-controller="Project" asp-action="Switch" method="post" class="w-full">
+                                    <input type="hidden" name="projectId" value="@item.Id" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit"
+                                            class="w-full min-h-[48px] px-3 py-2 rounded-md flex items-center justify-between gap-2 text-left cursor-pointer @(isCurrent ? "bg-surface-emerald text-on-surface-emerald font-label text-label-lg" : "hover:bg-surface-muted text-on-surface font-body text-body-md")">
+                                        <span class="flex flex-col min-w-0">
+                                            <span class="truncate">@item.ProjectName</span>
+                                            <span class="text-label-md opacity-80">@item.CropDisplayName • @item.DaysAfterPlanting HST</span>
+                                        </span>
+                                        @if (isCurrent)
+                                        {
+                                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        }
+                                    </button>
+                                </form>
+                            }
+
+                            <div class="border-t border-outline my-1"></div>
+                            <a asp-controller="Project" asp-action="Create"
+                               class="w-full min-h-[48px] px-4 py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-trust-green transition-colors duration-state-change ease-state-change">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Buat Project Tanaman Baru</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desktop 3-Item Main Navigation + Profile & Logout -->
+                <div class="hidden md:flex items-center gap-2">
+                    <nav aria-label="Navigasi Utama" class="flex items-center gap-1.5">
+                        <a asp-controller="Dashboard" asp-action="Index"
+                           class="min-h-[48px] px-4 py-2.5 rounded-md font-label text-label-lg inline-flex items-center gap-2 transition-colors @(currentController == "Dashboard" ? "bg-surface-emerald text-on-surface-emerald" : "text-on-surface-variant hover:bg-surface-muted hover:text-on-surface")">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span>Beranda &amp; Kalender</span>
+                        </a>
+
+                        <a asp-controller="Scan" asp-action="Index"
+                           class="min-h-[48px] px-4 py-2.5 rounded-md font-label text-label-lg inline-flex items-center gap-2 transition-colors @(currentController == "Scan" ? "bg-surface-emerald text-on-surface-emerald" : "text-on-surface-variant hover:bg-surface-muted hover:text-on-surface")">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Scan AI</span>
+                        </a>
+
+                        <a asp-controller="Settings" asp-action="Index"
+                           class="min-h-[48px] px-4 py-2.5 rounded-md font-label text-label-lg inline-flex items-center gap-2 transition-colors @(currentController == "Settings" ? "bg-surface-emerald text-on-surface-emerald" : "text-on-surface-variant hover:bg-surface-muted hover:text-on-surface")">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Integrasi</span>
+                        </a>
+                    </nav>
+
+                    <span class="h-6 w-px bg-outline mx-1" aria-hidden="true"></span>
+
+                    <div class="flex items-center gap-2">
+                        <span class="min-h-[44px] pl-1.5 pr-3 py-1 rounded-full border border-outline bg-surface-card inline-flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center">
+                                @userInitial
+                            </span>
+                            <span class="font-label text-label-md text-on-surface">@userName</span>
+                        </span>
+                        <form asp-controller="Auth" asp-action="Logout" method="post">
+                            <button type="submit" class="min-h-[44px] px-3.5 py-2 rounded-md border border-outline text-on-surface-variant hover:bg-surface-muted hover:text-on-surface font-label text-label-md cursor-pointer">
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Body (pb-24 on mobile so fixed bottom nav never covers buttons) -->
+        <main class="flex-1 max-w-[1200px] w-full mx-auto px-4 md:px-6 pt-4 md:pt-8 pb-24 md:pb-10 flex flex-col gap-5 md:gap-8">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div role="status" class="rounded-md bg-surface-emerald border border-primary/25 p-4 text-on-surface-emerald font-label text-label-md flex items-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>@TempData["SuccessMessage"]</span>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div role="alert" class="rounded-md bg-surface-red border border-danger/25 p-4 text-on-surface-red font-label text-label-md">
+                    @TempData["ErrorMessage"]
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+
+        <!-- Mobile Fixed Bottom Navigation Bar (64px height) -->
+        <nav aria-label="Navigasi Bawah" class="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-surface-card border-t border-outline grid grid-cols-3">
+            <a asp-controller="Dashboard" asp-action="Index"
+               class="flex flex-col items-center justify-center gap-0.5 font-label text-label-md @(currentController == "Dashboard" ? "text-primary" : "text-on-surface-variant hover:text-on-surface")">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Beranda</span>
+            </a>
+
+            <a asp-controller="Scan" asp-action="Index"
+               class="flex flex-col items-center justify-center gap-0.5 font-label text-label-md @(currentController == "Scan" ? "text-primary" : "text-on-surface-variant hover:text-on-surface")">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Scan AI</span>
+            </a>
+
+            <a asp-controller="Settings" asp-action="Index"
+               class="flex flex-col items-center justify-center gap-0.5 font-label text-label-md @(currentController == "Settings" ? "text-primary" : "text-on-surface-variant hover:text-on-surface")">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Integrasi</span>
+            </a>
+        </nav>
+    </div>
+
+    <script>
+        (function () {
+            const switcherBtn = document.getElementById('project-switcher-btn');
+            const switcherMenu = document.getElementById('project-switcher-menu');
+            const container = document.getElementById('project-switcher-container');
+
+            if (switcherBtn && switcherMenu) {
+                switcherBtn.addEventListener('click', function () {
+                    const isHidden = switcherMenu.classList.contains('hidden');
+                    switcherMenu.classList.toggle('hidden', !isHidden);
+                    switcherBtn.setAttribute('aria-expanded', String(isHidden));
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (container && !container.contains(e.target)) {
+                        switcherMenu.classList.add('hidden');
+                        switcherBtn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
